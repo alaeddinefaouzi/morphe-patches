@@ -37,6 +37,20 @@ private val NATIVE_PATCHES = listOf(
         0x63d9ad0L,
         byteArrayOf(0x19, 0x23, 0x00, 0x94.toByte()),
         byteArrayOf(0x06, 0x00, 0x00, 0x14)
+    ),
+    // 5. OnConfirmationFailed (0x63da524) -> b 0x63de150 (redirect confirmation failure directly to OnPurchaseConfirmed)
+    NativePatch(
+        "OnConfirmationFailed",
+        0x63da524L,
+        byteArrayOf(0xFF.toByte(), 0x43, 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x0B, 0x00, 0xF9.toByte()),
+        byteArrayOf(0x0B, 0xFF.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
+    ),
+    // 6. OnConfirmationFailed_2 (0x63db3e0) -> b 0x63de150 (secondary failure handler redirect to OnPurchaseConfirmed)
+    NativePatch(
+        "OnConfirmationFailed_2",
+        0x63db3e0L,
+        byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
+        byteArrayOf(0x5C, 0xFB.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
     )
 )
 
