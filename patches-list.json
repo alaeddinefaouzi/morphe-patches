@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "patches": [
     {
       "name": "BroBuddy Free Store & Unlimited Currency",
@@ -140,6 +140,33 @@
     {
       "name": "On Raft Instant Ad Rewards",
       "description": "Instantly grants rewards for rewarded advert offers without playing video adverts or waiting. Repeatable with zero cooldown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.on.raft",
+          "name": "On Raft",
+          "description": "On Raft game patch",
+          "apkFileType": "XAPK",
+          "appIconColor": "#00A8FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "On Raft v1.0.2"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "On Raft Native IAP Verification Bypass",
+      "description": "Bypasses client-side receipt and signature verification in On Raft's native engine, allowing free store purchases to validate and confirm immediately.",
       "default": true,
       "category": null,
       "compatiblePackages": [

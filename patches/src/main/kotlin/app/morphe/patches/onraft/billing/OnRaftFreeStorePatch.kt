@@ -40,6 +40,7 @@ val onRaftFreeStorePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ON_RAFT)
+    dependsOn(onRaftNativeIapPatch)
 
     execute {
         billingAcknowledgeFingerprint.method.addInstructions(

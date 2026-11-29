@@ -58,6 +58,7 @@ If you prefer offline or manual patching:
 |---|---|:---:|
 | **PairIP Anti-Tamper Bypass** | Neutralizes Google Play Automatic Integrity Protection installer checks and paywall dialogs ("Get this app from Play"). | ✅ Yes |
 | **Free Store** | Unlocks in-game purchases without Google Play payment sheets. Entitlements and resources delivered instantly offline. | ✅ Yes |
+| **Native IAP Verification Bypass** | Engine-level IL2CPP bypass for `ValidatePurchaseIfPossible`, `CanCrossPlatformValidate`, and `ValidatePurchase`. Bypasses receipt verification so purchases confirm immediately. | ✅ Yes |
 | **No Ads** | Removes full-screen interstitial adverts and banners without interrupting gameplay. | ✅ Yes |
 | **Instant Ad Rewards** | Claim rewarded video payouts instantly with 0 waiting time and zero cooldowns. | ✅ Yes |
 
