@@ -51,6 +51,20 @@ private val NATIVE_PATCHES = listOf(
         0x63db3e0L,
         byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
         byteArrayOf(0x5C, 0xFB.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
+    ),
+    // 7. DirectBypassInConfirmation (0x63db290) -> b 0x63df2e0 (unconditional jump directly to ProductPurchased & spinner dismissal)
+    NativePatch(
+        "DirectBypassInConfirmation",
+        0x63db290L,
+        byteArrayOf(0x80.toByte(), 0x02, 0x00, 0x36),
+        byteArrayOf(0x14, 0x00, 0x00, 0x14)
+    ),
+    // 8. DismissIapErrorDialog (0x63d9d08) -> ret (neutralizes the error dialog popup entirely)
+    NativePatch(
+        "DismissIapErrorDialog",
+        0x63d9d08L,
+        byteArrayOf(0xFE.toByte(), 0x0F, 0x1D, 0xF8.toByte(), 0xF6.toByte(), 0x57, 0x01, 0xA9.toByte()),
+        byteArrayOf(0xC0.toByte(), 0x03, 0x5F, 0xD6.toByte(), 0x1F, 0x20, 0x03, 0xD5.toByte())
     )
 )
 
