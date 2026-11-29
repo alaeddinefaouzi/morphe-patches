@@ -38,33 +38,19 @@ private val NATIVE_PATCHES = listOf(
         byteArrayOf(0x19, 0x23, 0x00, 0x94.toByte()),
         byteArrayOf(0x06, 0x00, 0x00, 0x14)
     ),
-    // 5. OnConfirmationFailed (0x63da524) -> b 0x63de150 (redirect confirmation failure directly to OnPurchaseConfirmed)
+    // 5. OnConfirmationFailed (0x63da150) -> b 0x63de524 (redirect confirmation failure directly to OnPurchaseConfirmed)
     NativePatch(
         "OnConfirmationFailed",
-        0x63da524L,
-        byteArrayOf(0xFF.toByte(), 0x43, 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x0B, 0x00, 0xF9.toByte()),
-        byteArrayOf(0x0B, 0xFF.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
+        0x63da150L,
+        byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
+        byteArrayOf(0xF5.toByte(), 0x00, 0x00, 0x14, 0x1F, 0x20, 0x03, 0xD5.toByte())
     ),
-    // 6. OnConfirmationFailed_2 (0x63db3e0) -> b 0x63de150 (secondary failure handler redirect to OnPurchaseConfirmed)
+    // 6. OnPurchaseFailed (0x63db3e0) -> b 0x63de524 (redirect store purchase failure directly to OnPurchaseConfirmed)
     NativePatch(
-        "OnConfirmationFailed_2",
+        "OnPurchaseFailed",
         0x63db3e0L,
         byteArrayOf(0xFF.toByte(), 0xC3.toByte(), 0x01, 0xD1.toByte(), 0xFE.toByte(), 0x6F, 0x02, 0xA9.toByte()),
-        byteArrayOf(0x5C, 0xFB.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
-    ),
-    // 7. DirectBypassInConfirmation (0x63db290) -> b 0x63df2e0 (unconditional jump directly to ProductPurchased & spinner dismissal)
-    NativePatch(
-        "DirectBypassInConfirmation",
-        0x63db290L,
-        byteArrayOf(0x80.toByte(), 0x02, 0x00, 0x36),
-        byteArrayOf(0x14, 0x00, 0x00, 0x14)
-    ),
-    // 8. DismissIapErrorDialog (0x63d9d08) -> ret (neutralizes the error dialog popup entirely)
-    NativePatch(
-        "DismissIapErrorDialog",
-        0x63d9d08L,
-        byteArrayOf(0xFE.toByte(), 0x0F, 0x1D, 0xF8.toByte(), 0xF6.toByte(), 0x57, 0x01, 0xA9.toByte()),
-        byteArrayOf(0xC0.toByte(), 0x03, 0x5F, 0xD6.toByte(), 0x1F, 0x20, 0x03, 0xD5.toByte())
+        byteArrayOf(0x51, 0xFC.toByte(), 0xFF.toByte(), 0x17, 0x1F, 0x20, 0x03, 0xD5.toByte())
     )
 )
 

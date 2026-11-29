@@ -162,16 +162,28 @@ val onRaftFreeStorePatch = bytecodePatch(
             const-string v2, "onraft_free_iap"
             :sku_done
 
+            invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+            move-result-wide v4
+
             new-instance v3, Ljava/lang/StringBuilder;
             invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
-            const-string v4, "{\"productId\":\""
-            invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            const-string v6, "{\"productId\":\""
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
             invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-            const-string v4, "\",\"purchaseToken\":\"morphe-token\",\"orderId\":\"GPA.1234-5678-9012\",\"purchaseState\":1,\"products\":[\""
-            invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            const-string v6, "\",\"purchaseToken\":\"morphe-"
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+            const-string v6, "\",\"orderId\":\"GPA."
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+            const-string v6, "\",\"purchaseState\":1,\"products\":[\""
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
             invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-            const-string v4, "\"],\"quantity\":1,\"packageName\":\"com.on.raft\",\"purchaseTime\":1700000000,\"acknowledged\":false}"
-            invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            const-string v6, "\"],\"quantity\":1,\"packageName\":\"com.on.raft\",\"purchaseTime\":"
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+            const-string v6, ",\"acknowledged\":false}"
+            invoke-virtual {v3, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
             invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
             move-result-object v6
 
