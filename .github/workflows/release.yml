@@ -113,6 +113,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin main
+          # Clean up generated files before checkout to avoid "would be overwritten" error
+          rm -f patches-bundle.json patches-list.json
           git checkout -f main
           git reset --hard origin/main
           cp /tmp/patches-bundle.json patches-bundle.json
