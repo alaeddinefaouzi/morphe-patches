@@ -34,6 +34,7 @@ val murderhillPairIPBypassPatch = bytecodePatch(
                 "performLocalInstallerCheck", "isLocalCheckPassed" -> {
                     m.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
                 }
+                "initializeLicenseCheck", "processResponse", "initiateFreshLicensingServiceConnection",
                 "checkLicense", "checkLicenseInternal", "startPaywallActivity",
                 "scheduleAppShutdown", "startErrorDialogActivity", "retryOrThrow", "handleError" -> {
                     if (m.returnType == "V") {
@@ -49,7 +50,7 @@ val murderhillPairIPBypassPatch = bytecodePatch(
                 "onStart" -> {
                     m.addInstructions(0, "invoke-virtual {p0}, Landroid/app/Activity;->finish()V\nreturn-void")
                 }
-                "showPaywallAndCloseApp", "closeApp", "exitApp", "closeAllTasks", "showErrorDialog" -> {
+                "showPaywallAndCloseApp", "closeApp", "exitApp", "closeAllTasks", "showErrorDialog", "logAndShowErrorDialog" -> {
                     if (m.returnType == "V") {
                         m.addInstructions(0, "return-void")
                     }
