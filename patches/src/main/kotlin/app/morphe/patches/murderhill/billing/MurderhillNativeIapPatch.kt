@@ -65,14 +65,37 @@ val murderhillNativeIapPatch = rawResourcePatch(
     compatibleWith(Constants.COMPATIBILITY_MURDERHILL)
 
     execute {
-        var libFile = get(LIB_PATH)
-        if (!libFile.isFile) {
-            val rootDir = libFile.parentFile?.parentFile ?: libFile.parentFile ?: File(".")
+        // Try multiple locations for libil2cpp.so (XAPK puts libs in config APK)
+        val searchPaths = listOf(
+            LIB_PATH,
+            "lib/arm64-v8a/libil2cpp.so",
+            "config.armeabi_v7a.apk!/lib/armeabi-v7a/libil2cpp.so",
+            "config.arm64_v8a.apk!/lib/arm64-v8a/libil2cpp.so",
+        )
+
+        var libFile: File? = null
+        for (path in searchPaths) {
+            val candidate = get(path)
+            if (candidate.isFile) {
+                libFile = candidate
+                break
+            }
+        }
+
+        // Fallback: search entire working directory tree
+        if (libFile == null) {
+            val rootDir = get(".").absoluteFile
             libFile = rootDir.walkTopDown().firstOrNull {
                 it.isFile && it.name == "libil2cpp.so" && it.parentFile?.name == "armeabi-v7a"
             } ?: rootDir.walkTopDown().firstOrNull {
+                it.isFile && it.name == "libil2cpp.so" && it.parentFile?.name == "arm64-v8a"
+            } ?: rootDir.walkTopDown().firstOrNull {
                 it.isFile && it.name == "libil2cpp.so"
-            } ?: error("[Murderhill Native Bypass] libil2cpp.so not found at $LIB_PATH")
+            }
+        }
+
+        if (libFile == null || !libFile.isFile) {
+            error("[Murderhill Native Bypass] libil2cpp.so not found in any known location")
         }
 
         RandomAccessFile(libFile, "rw").use { raf ->
