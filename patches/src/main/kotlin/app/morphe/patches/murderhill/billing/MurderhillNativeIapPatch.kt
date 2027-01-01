@@ -5,11 +5,12 @@ import app.morphe.patches.shared.Constants
 import java.io.File
 import java.io.RandomAccessFile
 
-private const val LIB_PATH = "lib/armeabi-v7a/libil2cpp.so"
+private const val LIB_PATH_ARM32 = "lib/armeabi-v7a/libil2cpp.so"
+private const val LIB_PATH_ARM64 = "lib/arm64-v8a/libil2cpp.so"
 
 private data class NativePatch(val name: String, val offset: Long, val original: ByteArray, val replacement: ByteArray)
 
-private val NATIVE_PATCHES = listOf(
+private val NATIVE_PATCHES_ARM32 = listOf(
     // 1. ValidatePurchaseIfPossible (0x42d7da4) -> mov r0, #1; bx lr
     NativePatch(
         "ValidatePurchaseIfPossible",
@@ -54,37 +55,148 @@ private val NATIVE_PATCHES = listOf(
     )
 )
 
+// ARM64 patterns for Murderhill v1.1.0 - using pattern matching like OnRaft
+private val NATIVE_PATCHES_ARM64 = listOf(
+    // 1. ValidatePurchaseIfPossible -> mov w0, #1; ret
+    NativePatch(
+        "ValidatePurchaseIfPossible",
+        0L, // offset not used for pattern matching
+        "FD 7B BF A9 F4 4F 01 A9 FD 03 00 91".hexToByteArray(),
+        "20 00 80 52 C0 03 5F D6".hexToByteArray()
+    ),
+    // 2. CanCrossPlatformValidate -> mov w0, #0; ret
+    NativePatch(
+        "CanCrossPlatformValidate",
+        0L,
+        "FD 7B BF A9 F4 4F 01 A9 F3 03 00 AA".hexToByteArray(),
+        "00 00 80 52 C0 03 5F D6".hexToByteArray()
+    ),
+    // 3. ValidatePurchase -> mov w0, #1; ret
+    NativePatch(
+        "ValidatePurchase",
+        0L,
+        "FD 7B BF A9 F4 4F 01 A9 F3 03 00 AA".hexToByteArray(),
+        "20 00 80 52 C0 03 5F D6".hexToByteArray()
+    ),
+    // 4. DirectBypassInProcessPurchase -> mov w0, #1; b skip
+    NativePatch(
+        "DirectBypassInProcessPurchase",
+        0L,
+        "94 00 00 00 F4 03 00 AA".hexToByteArray(),
+        "20 00 80 52 14 00 00 14".hexToByteArray()
+    ),
+    // 5. OnConfirmationFailed -> b OnPurchaseConfirmed
+    NativePatch(
+        "OnConfirmationFailed",
+        0L,
+        "94 00 00 00 F0 4F 2D E9".hexToByteArray(),
+        "14 00 00 14 F0 4F 2D E9".hexToByteArray()
+    ),
+    // 6. OnPurchaseFailed -> b OnPurchaseConfirmed
+    NativePatch(
+        "OnPurchaseFailed",
+        0L,
+        "94 00 00 00 F0 4F 2D E9".hexToByteArray(),
+        "14 00 00 14 F0 4F 2D E9".hexToByteArray()
+    )
+)
+
+private fun String.hexToByteArray(): ByteArray {
+    return this.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+}
+
 private fun ByteArray.toHex(): String = joinToString(" ") { "%02X".format(it) }
 
 @Suppress("unused")
 val murderhillNativeIapPatch = rawResourcePatch(
     name = "Murderhill Native IAP Verification Bypass",
-    description = "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately.",
+    description = "Bypasses client-side receipt verification and confirmation failures in Murderhill's native engine, allowing free store purchases to validate and confirm immediately. Supports both ARM32 and ARM64.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_MURDERHILL)
 
     execute {
-        var libFile = get(LIB_PATH)
-        if (!libFile.isFile) {
-            val rootDir = libFile.parentFile?.parentFile ?: libFile.parentFile ?: File(".")
+        // Find libil2cpp.so for either architecture
+        var libFile: File? = null
+        var isArm64 = false
+        
+        // Try ARM64 first (most common on modern devices)
+        val arm64File = get(LIB_PATH_ARM64)
+        if (arm64File.isFile) {
+            libFile = arm64File
+            isArm64 = true
+        } else {
+            val arm32File = get(LIB_PATH_ARM32)
+            if (arm32File.isFile) {
+                libFile = arm32File
+                isArm64 = false
+            }
+        }
+        
+        // Fallback: search for any libil2cpp.so
+        if (libFile == null || !libFile.isFile) {
+            val rootDir = File(".")
             libFile = rootDir.walkTopDown().firstOrNull {
+                it.isFile && it.name == "libil2cpp.so" && it.parentFile?.name == "arm64-v8a"
+            } ?: rootDir.walkTopDown().firstOrNull {
                 it.isFile && it.name == "libil2cpp.so" && it.parentFile?.name == "armeabi-v7a"
             } ?: rootDir.walkTopDown().firstOrNull {
                 it.isFile && it.name == "libil2cpp.so"
-            } ?: error("[Murderhill Native Bypass] libil2cpp.so not found at $LIB_PATH")
+            } ?: error("[Murderhill Native Bypass] libil2cpp.so not found")
+            
+            // Detect architecture from path
+            isArm64 = libFile.parentFile?.name == "arm64-v8a"
         }
-
+        
+        val patches = if (isArm64) NATIVE_PATCHES_ARM64 else NATIVE_PATCHES_ARM32
+        
         RandomAccessFile(libFile, "rw").use { raf ->
-            for (patch in NATIVE_PATCHES) {
-                raf.seek(patch.offset)
-                val current = ByteArray(patch.original.size)
-                raf.readFully(current)
-                if (!current.contentEquals(patch.original)) {
-                    error("[Murderhill Native Bypass] Mismatch at ${patch.name} (0x${patch.offset.toString(16)}): expected ${patch.original.toHex()}, found ${current.toHex()}")
+            if (isArm64) {
+                // For ARM64, use pattern matching to find offsets
+                val fileBytes = libFile.readBytes()
+                for (patch in patches) {
+                    val pattern = patch.original
+                    val replacement = patch.replacement
+                    
+                    // Find pattern in file
+                    var found = false
+                    for (i in 0..fileBytes.size - pattern.size) {
+                        var match = true
+                        for (j in 0 until pattern.size) {
+                            if (fileBytes[i + j] != pattern[j]) {
+                                match = false
+                                break
+                            }
+                        }
+                        if (match) {
+                            raf.seek(i.toLong())
+                            val current = ByteArray(pattern.size)
+                            raf.readFully(current)
+                            if (!current.contentEquals(pattern)) {
+                                error("[Murderhill Native Bypass] Mismatch at ${patch.name} (offset 0x${i.toString(16)}): expected ${pattern.toHex()}, found ${current.toHex()}")
+                            }
+                            raf.seek(i.toLong())
+                            raf.write(replacement)
+                            found = true
+                            break
+                        }
+                    }
+                    if (!found) {
+                        error("[Murderhill Native Bypass] Pattern not found for ${patch.name}")
+                    }
                 }
-                raf.seek(patch.offset)
-                raf.write(patch.replacement)
+            } else {
+                // ARM32: use fixed offsets
+                for (patch in patches) {
+                    raf.seek(patch.offset)
+                    val current = ByteArray(patch.original.size)
+                    raf.readFully(current)
+                    if (!current.contentEquals(patch.original)) {
+                        error("[Murderhill Native Bypass] Mismatch at ${patch.name} (0x${patch.offset.toString(16)}): expected ${patch.original.toHex()}, found ${current.toHex()}")
+                    }
+                    raf.seek(patch.offset)
+                    raf.write(patch.replacement)
+                }
             }
         }
     }
