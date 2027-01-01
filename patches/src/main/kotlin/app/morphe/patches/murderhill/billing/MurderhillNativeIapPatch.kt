@@ -55,12 +55,13 @@ private val NATIVE_PATCHES_ARM32 = listOf(
     )
 )
 
-// ARM64 patterns for Murderhill v1.1.0 - using pattern matching like OnRaft
+// ARM64 patterns for Murderhill v1.1.0 - TO BE UPDATED with real patterns from ARM64 libil2cpp.so
+// Current patterns are placeholders - need actual dump from v1.1.0 XAPK arm64-v8a/libil2cpp.so
 private val NATIVE_PATCHES_ARM64 = listOf(
     // 1. ValidatePurchaseIfPossible -> mov w0, #1; ret
     NativePatch(
         "ValidatePurchaseIfPossible",
-        0L, // offset not used for pattern matching
+        0L,
         "FD 7B BF A9 F4 4F 01 A9 FD 03 00 91".hexToByteArray(),
         "20 00 80 52 C0 03 5F D6".hexToByteArray()
     ),
@@ -106,6 +107,11 @@ private fun String.hexToByteArray(): ByteArray {
 }
 
 private fun ByteArray.toHex(): String = joinToString(" ") { "%02X".format(it) }
+
+private fun dumpHex(bytes: ByteArray, offset: Int, length: Int): String {
+    val len = minOf(length, bytes.size - offset)
+    return bytes.copyOfRange(offset, offset + len).toHex()
+}
 
 @Suppress("unused")
 val murderhillNativeIapPatch = rawResourcePatch(
@@ -182,7 +188,28 @@ val murderhillNativeIapPatch = rawResourcePatch(
                         }
                     }
                     if (!found) {
-                        error("[Murderhill Native Bypass] Pattern not found for ${patch.name}")
+                        // Diagnostic: dump surrounding bytes for debugging
+                        val searchPattern = "FD 7B BF A9".hexToByteArray() // Common ARM64 function prologue
+                        var diagnosticOffset = -1
+                        for (i in 0..fileBytes.size - searchPattern.size) {
+                            var match = true
+                            for (j in 0 until searchPattern.size) {
+                                if (fileBytes[i + j] != searchPattern[j]) {
+                                    match = false
+                                    break
+                                }
+                            }
+                            if (match) {
+                                diagnosticOffset = i
+                                break
+                            }
+                        }
+                        val diagMsg = if (diagnosticOffset >= 0) {
+                            " Nearby function prologue at 0x${diagnosticOffset.toString(16)}: ${dumpHex(fileBytes, diagnosticOffset, 64)}"
+                        } else {
+                            " No standard function prologue (FD 7B BF A9) found in lib."
+                        }
+                        error("[Murderhill Native Bypass] Pattern not found for ${patch.name}. Expected: ${pattern.toHex()}. $diagMsg. Please update ARM64 patterns for Murderhill v1.1.0 from arm64-v8a/libil2cpp.so")
                     }
                 }
             } else {
